@@ -103,6 +103,8 @@ bodies, exception and log messages.
 * **An exception owns its message.** Build it in a named constructor on the class,
   such as `ConfigurationError.from_missing_name(name=name)`, keeping the values as
   attributes, so raisers and tests don't repeat the wording.
+* **An exception only words its message.** Which exception to raise, and when,
+  is decided where it is raised, not in its constructors.
 * **A value set written into prose is a copy of an enum.** Change both
   together.
 * **A sentence wrapped across string literals breaks at its punctuation.**
