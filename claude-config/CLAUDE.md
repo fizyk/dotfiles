@@ -129,6 +129,8 @@ bodies, exception and log messages.
 * **No em dashes** in Markdown or plain text. Use `-` or rephrase.
 * **No short forms in prose** (`dependencies`, not `deps`). Code identifiers
   stay as they are.
+* **Keep news fragments and docstrings short and concise.** One sentence where
+  one will do.
 * **One source of truth.** Point to the canonical file instead of copying it.
 * **`CLAUDE.md` is for the agent, `README.md` for the human.** Place a rule by
   who acts on it.
