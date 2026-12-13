@@ -6,6 +6,13 @@ includes:
     taskfile: TaskfileDeps.yaml
     internal: true
 
+vars:
+  P10K_CONFIG: "{{.TASKFILE_DIR}}/zsh/p10k.zsh"
+  PLUGINS: git zsh-autosuggestions zsh-syntax-highlighting
+  NERD_FONT: UbuntuMono
+  # renovate: datasource=github-releases depName=ryanoasis/nerd-fonts
+  NERD_FONTS_VERSION: v3.5.1
+
 tasks:
   install:
     desc: Install Zsh and its dependencies
@@ -28,14 +35,24 @@ tasks:
     status:
       - test -d "$HOME/.oh-my-zsh/"
   config:
-    desc: Configure Zsh and its plugins
+    desc: Configure Zsh, its theme, plugins and font
     deps:
       - powerlevel10k
       - zsh-syntax-highlighting
       - zsh-autosuggestions
       - fonts
+    # One at a time: each of these rewrites ~/.zshrc.
     cmds:
+      - task: zshrc
       - task: login-shell
+  zshrc:
+    internal: true
+    cmds:
+      - task: theme
+      - task: plugins
+      - task: p10k-link
+      - task: p10k-instant-prompt
+      - task: p10k-source
   login-shell:
     internal: true
     cmds:
@@ -64,7 +81,7 @@ tasks:
       - test "$(git -C "{{.DIR}}" rev-parse HEAD)" = "$(git -C "{{.DIR}}" rev-parse '@{u}')"
     preconditions:
       - test -d "{{.DIR}}/.git"
-  powerlevel10k-install:
+  powerlevel10k:
     internal: true
     cmds:
       - git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k"
@@ -74,16 +91,54 @@ tasks:
       - test -d "$HOME/.oh-my-zsh/"
       - test -d "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/"
       - test -d "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/"
-  powerlevel10k:
-    deps: [powerlevel10k-install]
+  theme:
     internal: true
     cmds:
-      - echo Set 'ZSH_THEME=\"powerlevel10k/powerlevel10k\"'
+      - sed -i --follow-symlinks 's|^ZSH_THEME=.*|ZSH_THEME="powerlevel10k/powerlevel10k"|' "$HOME/.zshrc"
     status:
-      - cat $HOME/.zshrc | grep -q "ZSH_THEME=\"powerlevel10k/powerlevel10k\"" >/dev/null
+      - grep -Fxq 'ZSH_THEME="powerlevel10k/powerlevel10k"' "$HOME/.zshrc"
+    preconditions:
+      - sh: grep -q '^ZSH_THEME=' "$HOME/.zshrc"
+        msg: ~/.zshrc has no ZSH_THEME= line to set. Add one, then run this again.
+  plugins:
+    internal: true
+    cmds:
+      - sed -i --follow-symlinks 's|^plugins=(.*)$|plugins=({{.PLUGINS}})|' "$HOME/.zshrc"
+    status:
+      - grep -Fxq 'plugins=({{.PLUGINS}})' "$HOME/.zshrc"
+    preconditions:
+      - sh: grep -q '^plugins=(.*)$' "$HOME/.zshrc"
+        msg: ~/.zshrc has no one-line plugins=(...) to set. Put the list on one line, then run this again.
+  p10k-link:
+    internal: true
+    cmds:
+      - ln -sfn "{{.P10K_CONFIG}}" "$HOME/.p10k.zsh"
+    status:
+      - test "$(readlink "$HOME/.p10k.zsh")" = "{{.P10K_CONFIG}}"
+    preconditions:
+      - sh: test ! -e "$HOME/.p10k.zsh" || test -L "$HOME/.p10k.zsh" || cmp -s "$HOME/.p10k.zsh" "{{.P10K_CONFIG}}"
+        msg: ~/.p10k.zsh differs from zsh/p10k.zsh in this repository. Copy it over zsh/p10k.zsh or move it aside, then run this again.
+  # The block `p10k configure` puts at the top of ~/.zshrc.
+  p10k-instant-prompt:
+    internal: true
+    cmds:
+      - |
+        zshrc="$(readlink -f "$HOME/.zshrc")"
+        cat "{{.TASKFILE_DIR}}/zsh/p10k-instant-prompt.zsh" "$zshrc" >"$zshrc.new"
+        cat "$zshrc.new" >"$zshrc"
+        rm "$zshrc.new"
+    status:
+      - grep -Fq 'p10k-instant-prompt-' "$HOME/.zshrc"
     preconditions:
       - test -f "$HOME/.zshrc"
-      - test -d "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k"
+  p10k-source:
+    internal: true
+    cmds:
+      - echo '[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh' >>"$HOME/.zshrc"
+    status:
+      - grep -Fxq '[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh' "$HOME/.zshrc"
+    preconditions:
+      - test -f "$HOME/.zshrc"
   zsh-syntax-highlighting:
     internal: true
     # https://github.com/zsh-users/zsh-syntax-highlighting/blob/master/INSTALL.md#oh-my-zsh
@@ -109,6 +164,22 @@ tasks:
       - test -d "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/"
   fonts:
     internal: true
-    # https://github.com/ryanoasis/nerd-fonts/releases/download/v2.1.0/UbuntuMono.zip
+    vars:
+      FONT_DIR: $HOME/.local/share/fonts/NerdFonts/{{.NERD_FONT}}
     cmds:
-      - echo "Go to https://github.com/ryanoasis/nerd-fonts/releases and select proper fonts, install it in the system and configure your terminal to use it."
+      - task: deps:apt
+        vars:
+          DEP: curl
+      - task: deps:apt
+        vars:
+          DEP: xz-utils
+      - task: deps:apt
+        vars:
+          DEP: fontconfig
+      - rm -rf "{{.FONT_DIR}}" && mkdir -p "{{.FONT_DIR}}"
+      - curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/download/{{.NERD_FONTS_VERSION}}/{{.NERD_FONT}}.tar.xz" | tar -xJ -C "{{.FONT_DIR}}"
+      - echo "{{.NERD_FONTS_VERSION}}" >"{{.FONT_DIR}}/VERSION"
+      - fc-cache -f "{{.FONT_DIR}}"
+      - echo "Restart open terminals, ddterm included, to see the new font."
+    status:
+      - test "$(cat "{{.FONT_DIR}}/VERSION" 2>/dev/null)" = "{{.NERD_FONTS_VERSION}}"

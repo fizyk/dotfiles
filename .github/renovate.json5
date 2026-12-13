@@ -16,6 +16,14 @@
       datasourceTemplate: "github-tags",
       depTypeTemplate: "prek",
     },
+    {
+      // A Taskfile var pinning a download, under a `# renovate:` comment.
+      customType: "regex",
+      managerFilePatterns: ["/(^|/)Taskfile[A-Za-z]*\\.yaml$/"],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s*\\n\\s*\\w+: (?<currentValue>\\S+)',
+      ],
+    },
   ],
 
   // Mend runs each repository only every few hours, so a weekly window was

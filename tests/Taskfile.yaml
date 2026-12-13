@@ -4,6 +4,7 @@ version: '3'
 
 includes:
   deps: ../TaskfileDeps.yaml
+  zsh: ../TaskfileZsh.yaml
 
 tasks:
   apt:
@@ -11,3 +12,6 @@ tasks:
       - task: deps:apt
         vars:
           DEP: '{{.DEP}}'
+  zshrc:
+    cmds:
+      - task: zsh:zshrc
