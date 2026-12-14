@@ -48,9 +48,9 @@ tasks:
   zshrc:
     internal: true
     cmds:
+      - task: p10k-link
       - task: theme
       - task: plugins
-      - task: p10k-link
       - task: p10k-instant-prompt
       - task: p10k-source
   login-shell:
@@ -96,7 +96,7 @@ tasks:
     cmds:
       - sed -i --follow-symlinks 's|^ZSH_THEME=.*|ZSH_THEME="powerlevel10k/powerlevel10k"|' "$HOME/.zshrc"
     status:
-      - grep -Fxq 'ZSH_THEME="powerlevel10k/powerlevel10k"' "$HOME/.zshrc"
+      - grep -q '^ZSH_THEME=' "$HOME/.zshrc" && ! grep '^ZSH_THEME=' "$HOME/.zshrc" | grep -Fvxq 'ZSH_THEME="powerlevel10k/powerlevel10k"'
     preconditions:
       - sh: grep -q '^ZSH_THEME=' "$HOME/.zshrc"
         msg: ~/.zshrc has no ZSH_THEME= line to set. Add one, then run this again.
@@ -105,7 +105,7 @@ tasks:
     cmds:
       - sed -i --follow-symlinks 's|^plugins=(.*)$|plugins=({{.PLUGINS}})|' "$HOME/.zshrc"
     status:
-      - grep -Fxq 'plugins=({{.PLUGINS}})' "$HOME/.zshrc"
+      - grep -q '^plugins=' "$HOME/.zshrc" && ! grep '^plugins=' "$HOME/.zshrc" | grep -Fvxq 'plugins=({{.PLUGINS}})'
     preconditions:
       - sh: grep -q '^plugins=(.*)$' "$HOME/.zshrc"
         msg: ~/.zshrc has no one-line plugins=(...) to set. Put the list on one line, then run this again.
@@ -123,18 +123,22 @@ tasks:
     internal: true
     cmds:
       - |
+        set -e
         zshrc="$(readlink -f "$HOME/.zshrc")"
-        cat "{{.TASKFILE_DIR}}/zsh/p10k-instant-prompt.zsh" "$zshrc" >"$zshrc.new"
-        cat "$zshrc.new" >"$zshrc"
-        rm "$zshrc.new"
+        new="$(mktemp "$zshrc.XXXXXX")"
+        cat "{{.TASKFILE_DIR}}/zsh/p10k-instant-prompt.zsh" "$zshrc" >"$new"
+        cat "$new" >"$zshrc"
+        rm "$new"
     status:
-      - grep -Fq 'p10k-instant-prompt-' "$HOME/.zshrc"
+      - grep -Fq 'source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"' "$HOME/.zshrc"
     preconditions:
       - test -f "$HOME/.zshrc"
   p10k-source:
     internal: true
     cmds:
-      - echo '[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh' >>"$HOME/.zshrc"
+      - |
+        test -z "$(tail -c 1 "$HOME/.zshrc")" || echo >>"$HOME/.zshrc"
+        echo '[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh' >>"$HOME/.zshrc"
     status:
       - grep -Fxq '[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh' "$HOME/.zshrc"
     preconditions:
@@ -176,10 +180,18 @@ tasks:
       - task: deps:apt
         vars:
           DEP: fontconfig
-      - rm -rf "{{.FONT_DIR}}" && mkdir -p "{{.FONT_DIR}}"
-      - curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/download/{{.NERD_FONTS_VERSION}}/{{.NERD_FONT}}.tar.xz" | tar -xJ -C "{{.FONT_DIR}}"
-      - echo "{{.NERD_FONTS_VERSION}}" >"{{.FONT_DIR}}/VERSION"
+      # The installed release stays until the new one is unpacked.
+      - |
+        set -eo pipefail
+        mkdir -p "$(dirname "{{.FONT_DIR}}")"
+        new="$(mktemp -d "{{.FONT_DIR}}.XXXXXX")"
+        trap 'rm -rf "$new"' EXIT
+        curl -fsSL "https://github.com/ryanoasis/nerd-fonts/releases/download/{{.NERD_FONTS_VERSION}}/{{.NERD_FONT}}.tar.xz" | tar -xJ -C "$new"
+        chmod 755 "$new"
+        rm -rf "{{.FONT_DIR}}"
+        mv "$new" "{{.FONT_DIR}}"
       - fc-cache -f "{{.FONT_DIR}}"
+      - echo "{{.NERD_FONTS_VERSION}}" >"{{.FONT_DIR}}/VERSION"
       - echo "Restart open terminals, ddterm included, to see the new font."
     status:
       - test "$(cat "{{.FONT_DIR}}/VERSION" 2>/dev/null)" = "{{.NERD_FONTS_VERSION}}"
