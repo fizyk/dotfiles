@@ -77,4 +77,15 @@ reset_home "$(cat "$FIXTURE")"$'\n''# no newline at the end'
 run_zshrc
 check "the source line starts on its own line" "$SOURCE_LINE" "$(tail -n 1 "$HOME/.zshrc")"
 
+rm -f "$HOME/.p10k.zsh" "$HOME/.zshrc"
+cp "$FIXTURE" "$HOME/zshrc-target"
+chmod 600 "$HOME/zshrc-target"
+ln -s "$HOME/zshrc-target" "$HOME/.zshrc"
+run_zshrc
+check "a symlinked ~/.zshrc stays a link" "$HOME/zshrc-target" "$(readlink "$HOME/.zshrc")"
+check "the link's target gets the instant prompt block" \
+    "$(head -n 1 "$ROOT/zsh/p10k-instant-prompt.zsh")" "$(head -n 1 "$HOME/zshrc-target")"
+check "the link's target keeps its mode" 600 "$(stat -c %a "$HOME/zshrc-target")"
+check "no temporary file is left behind" "" "$(find "$HOME" -maxdepth 1 -name 'zshrc-target.*')"
+
 finish

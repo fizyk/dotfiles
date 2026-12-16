@@ -126,9 +126,10 @@ tasks:
         set -e
         zshrc="$(readlink -f "$HOME/.zshrc")"
         new="$(mktemp "$zshrc.XXXXXX")"
+        trap 'rm -f "$new"' EXIT
         cat "{{.TASKFILE_DIR}}/zsh/p10k-instant-prompt.zsh" "$zshrc" >"$new"
-        cat "$new" >"$zshrc"
-        rm "$new"
+        chmod --reference="$zshrc" "$new"
+        mv "$new" "$zshrc"
     status:
       - grep -Fq 'source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"' "$HOME/.zshrc"
     preconditions:
