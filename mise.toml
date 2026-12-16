@@ -9,6 +9,7 @@
 # version listed for each.
 [tools]
 claude = "2.1.340"
+gh = "2.107.0"
 go = "1.27.5"
 lazydocker = "0.25.2"
 prek = "0.6.1"

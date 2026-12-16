@@ -1,0 +1,20 @@
+# ddterm (https://github.com/ddterm/gnome-shell-extension-ddterm), a drop-down
+# terminal for GNOME Shell. Installing it is still manual.
+version: '3'
+
+vars:
+  EXTENSION_DIR: $HOME/.local/share/gnome-shell/extensions/ddterm@amezin.github.com
+  # The Nerd Font installed by zsh:config, in its single-width icon variant.
+  FONT: UbuntuMono Nerd Font Mono Regular 11
+
+tasks:
+  config:
+    desc: Set ddterm's font to the Nerd Font (skipped when ddterm is not installed)
+    cmds:
+      - gsettings --schemadir "{{.EXTENSION_DIR}}/schemas" set org.gnome.shell.extensions.ddterm use-system-font false
+      - gsettings --schemadir "{{.EXTENSION_DIR}}/schemas" set org.gnome.shell.extensions.ddterm custom-font "'{{.FONT}}'"
+    status:
+      - |
+        test -d "{{.EXTENSION_DIR}}" || exit 0
+        get() { gsettings --schemadir "{{.EXTENSION_DIR}}/schemas" get org.gnome.shell.extensions.ddterm "$1"; }
+        test "$(get use-system-font)" = false && test "$(get custom-font)" = "'{{.FONT}}'"

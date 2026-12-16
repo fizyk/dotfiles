@@ -47,6 +47,9 @@ jobs:
           for d in themes/powerlevel10k plugins/zsh-syntax-highlighting plugins/zsh-autosuggestions; do
             test -d ~/.oh-my-zsh/custom/$d
           done
+          grep -Fxq 'ZSH_THEME="powerlevel10k/powerlevel10k"' ~/.zshrc
+          test "$(readlink ~/.p10k.zsh)" = "$PWD/zsh/p10k.zsh"
+          fc-list : family | grep -Fq 'UbuntuMono Nerd Font Mono'
           grep -Fq 'mise activate zsh' ~/.zshrc
           grep -Fq 'task --completion zsh' ~/.zshrc
           test -x ~/.atuin/bin/atuin
@@ -56,13 +59,14 @@ jobs:
       # Task prints `task: [name] cmd` for every command it runs and
       # `task: Task "name" is up to date` for skipped ones, so on a second pass
       # any `[name]` line is a task whose status: check missed its own work.
-      # git:config and zsh:config are left out: they have no status: by design
-      # (git config is cheap to reapply; the zsh part only prints a reminder).
+      # git:config is left out: it has no status: by design (git config is
+      # cheap to reapply). ddterm:config is skipped here: the runner has no
+      # ddterm.
       - name: Second run changes nothing
         run: |
           set -o pipefail
           PATH="/snap/bin:$PATH"
-          task install docker:config mise:config task:config claude:config mise:tools 2>&1 | tee rerun.log
+          task install zsh:config docker:config mise:config task:config claude:config ddterm:config mise:tools 2>&1 | tee rerun.log
           if grep -E '^task: \[' rerun.log; then
             echo "::error::The tasks above ran again on an already-provisioned machine"
             exit 1

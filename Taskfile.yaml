@@ -8,6 +8,7 @@ includes:
   atuin: TaskfileAtuin.yaml
   task: TaskfileTask.yaml
   claude: TaskfileClaude.yaml
+  ddterm: TaskfileDdterm.yaml
 
 tasks:
   install:
@@ -27,6 +28,7 @@ tasks:
       - task: mise:config
       - task: task:config
       - task: claude:config
+      - task: ddterm:config
   update:
     desc: "Updates everything that doesn't update itself"
     cmds:
