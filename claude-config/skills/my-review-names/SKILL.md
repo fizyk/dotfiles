@@ -1,6 +1,6 @@
 ---
 name: my-review-names
-description: Review the identifier names a diff introduces against the naming rules - abbreviation level, a type in the name, a parameter that disagrees with its call site, plain English and the repository's spelling variant, the casing of an acronym the rules allow, a comment standing in for a name or restating the code beside it, and the documentation of a published library's public API or, where the repository asks for one, the defining comment. Resolves the rules from the personal CLAUDE.md, the repository's own instructions and each component's. $ARGUMENTS optionally names the base ref. Use when the user asks to review naming, check the names on a branch, or check names before a pull request.
+description: Review the identifier names a diff introduces against the naming rules - abbreviation level, a type in the name, a parameter that disagrees with its call site, plain English and the repository's spelling variant, the casing of an acronym the rules allow, a comment standing in for a name or restating the code beside it, and the documentation of a published library's public API or, where the repository asks for one, what a docstring says. Resolves the rules from the personal CLAUDE.md, the repository's own instructions and each component's. $ARGUMENTS optionally names the base ref. Use when the user asks to review naming, check the names on a branch, or check names before a pull request.
 allowed-tools: Read, Grep, Glob, Bash(git diff *), Bash(git log *), Bash(git status *), Bash(git branch *), Bash(git show *), Bash(git rev-parse *)
 ---
 
@@ -110,7 +110,7 @@ Every identifier the diff adds or renames, in source and tests alike:
 A line that only moves an existing name carries no new name. Skip it.
 
 Then the comments the diff adds inside a body or beside a statement. A
-defining comment belongs to "The defining comment", and test-structure labels
+docstring belongs to "What a docstring says", and test-structure labels
 and lint or type-checker directives are not comments here.
 
 ## 4. Run the checks
@@ -232,7 +232,7 @@ names already in the repository. Report the check as unchecked, never as clean.
 For each name the rule covers, report an acronym cased against it, and propose
 the name recased.
 
-### The defining comment
+### What a docstring says
 
 Which rule holds depends on what the thing is.
 
@@ -241,28 +241,34 @@ for others to install, and the names it exports to them. Every public module,
 class, and function the diff adds or changes carries documentation for its
 user: what it does, its parameters, what it returns, and what it raises. A
 missing or stale one is a finding. Follow the docstring style the project
-already uses. This holds even where the repository declares a definition-comment
+already uses. This holds even where the repository declares a docstring
 rule, which then covers only what is not exported.
 
 **Everything else**: run the rest of this check only where the rules section 2
-read carry a definition-comment rule, such as "a docstring defines, or there is
+read carry a docstring rule saying what a docstring holds, such as "a docstring
+says what a thing is or does" or the stricter "a docstring defines, or there is
 none". Without one, comment density follows the surrounding code, and a
-docstring explaining why is no finding. Name the check as skipped in the
-report.
+docstring explaining why is no finding. Name the check as skipped in the report.
 
 Where the rule is declared, for every module, class, type, and function the diff
 adds outside the public API:
 
-* The name carries the concept and there is no comment: nothing to report.
-* The name cannot carry the concept and there is no comment: propose one line
-  saying what the thing is.
-* A comment says why the thing exists, what it replaced, or how it works:
-  report it. Propose the defining line, or removal where the name already
-  carries the concept.
-* A comment says more than what the thing is: report everything past the
-  opening sentence. One line is the whole allowance, so a second defining
-  sentence is as much a finding as a justifying one. Wrapping one sentence to
-  the line limit is not a second line.
+* The name carries the concept and there is no docstring: nothing to report.
+* The name cannot carry the concept and there is no docstring: propose one line
+  saying what the thing is or does.
+* A docstring says why the thing exists, what it replaced, how callers use it,
+  or how it works where the algorithm is not complex: report it. Propose the
+  defining line, or removal where the name already carries the concept. A why
+  belongs in a comment beside the code it explains.
+* The opening is more than one short sentence: report it. Wrapping one
+  sentence to the line limit is not a second sentence.
+* A module or class docstring is more than one short line, or lists fields,
+  methods or cases: report it.
+* A paragraph after the opening sentence: where the rule allows one ("anything
+  more goes in its own paragraph"), report only what it says that the name, the
+  signature or another docstring already says, and an extra action it admits,
+  proposing to split the method. Where the rule makes one line the whole
+  allowance, report every paragraph past the opening sentence.
 
 ### A comment standing in for a name
 
