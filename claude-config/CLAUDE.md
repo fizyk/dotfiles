@@ -82,8 +82,16 @@ Everywhere:
 * **A parameter carries the name of what the call site passes it.**
 * **A comment is not a name.** Where a comment says what a value or block
   holds, rename or extract instead. Drop a comment that restates the code.
-* **A docstring or comment says what and why: not how, nor how callers use
+* **A docstring says what a thing is or does: never why, nor how callers use
   it.** Walk through the implementation only where the algorithm is complex.
+* **A comment says why**, beside the code it explains.
+* **A docstring opens with one short sentence.** Anything more goes in its own
+  paragraph. A module or class docstring is one short line that lists no fields
+  or methods and does not grow with the code.
+* **A docstring says nothing the name, the signature or another docstring
+  already says.**
+* **A method whose docstring has to admit an extra action is split**, not
+  described.
 
 ### Published text
 
