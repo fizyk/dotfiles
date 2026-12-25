@@ -8,10 +8,10 @@
 # arrive as PRs. Keep one version per tool: Renovate only updates the first
 # version listed for each.
 [tools]
-claude = "2.1.351"
+claude = "2.1.352"
 gh = "2.108.0"
 go = "1.27.5"
 lazydocker = "0.25.2"
 prek = "0.6.1"
 python = "3.15.3"
-uv = "0.13.17"
+uv = "0.14.0"
