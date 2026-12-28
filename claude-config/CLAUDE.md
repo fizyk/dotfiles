@@ -46,9 +46,10 @@ Everywhere:
 * **Open a pull request description with the shortest text that gets a reader
   up to speed**: what changed and why, in at most three sentences, then anything
   I must decide or check.
-* **Fold the rest of the description** in one `<details>` block, with the model
-  that wrote it as the `<summary>`, such as `Claude Opus 5.5`. Leave a blank line
-  after `</summary>` and before `</details>`, so the Markdown inside renders.
+* **Fold the rest of the description** in one `<details>` block. Its `<summary>`
+  names the model that wrote it: `Details (written by Claude Opus 5.5)`. Leave a
+  blank line after `</summary>` and before `</details>`, so the Markdown inside
+  renders.
 * **Keep the folded text concise too.** Decisions, reasoning and testing; nothing
   the diff already shows. Closing references such as `Closes #1` stay outside it.
 * **Read-only git is always fine**: `status`, `diff`, `log`, `show`, `blame`.
