@@ -43,9 +43,14 @@ Everywhere:
 
 * **A session started by automation follows that automation's rules** for
   history.
-* **Fold supporting detail in a pull request description.** Put decisions,
-  reasoning and long lists in a `<details>` block with a `<summary>` line, so the
-  description opens on what changed.
+* **Open a pull request description with the shortest text that gets a reader
+  up to speed**: what changed and why, in at most three sentences, then anything
+  I must decide or check.
+* **Fold the rest of the description** in one `<details>` block, with the model
+  that wrote it as the `<summary>`, such as `Claude Opus 5.5`. Leave a blank line
+  after `</summary>` and before `</details>`, so the Markdown inside renders.
+* **Keep the folded text concise too.** Decisions, reasoning and testing; nothing
+  the diff already shows. Closing references such as `Closes #1` stay outside it.
 * **Read-only git is always fine**: `status`, `diff`, `log`, `show`, `blame`.
 * **Keep commit messages concise.** Fold related points into one sentence;
   cut words, not points.
